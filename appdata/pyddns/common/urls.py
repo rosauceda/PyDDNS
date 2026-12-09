@@ -5,6 +5,7 @@ from django.urls import reverse_lazy
 
 from common.views import *
 from common import views_2fa
+from common.branding import brand_context
 
 urlpatterns = [
     re_path(r'^logout/', logout, name="logout"),
@@ -33,6 +34,7 @@ if getattr(settings, 'ALLOW_PASSWORD_RESET', True):
                 email_template_name='password_reset/email.txt',
                 html_email_template_name='password_reset/email.html',
                 subject_template_name='password_reset/subject.txt',
+                extra_email_context=brand_context(),
                 success_url=reverse_lazy('common:password_reset_done'),
             ),
             name='password_reset',

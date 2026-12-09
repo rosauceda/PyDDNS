@@ -40,8 +40,8 @@ msgstr "Alle Domains"
 msgid "Sign out"
 msgstr "Abmelden"
 
-msgid "Sign in to PyDDNS"
-msgstr "Bei PyDDNS anmelden"
+msgid "Sign in to %(BRAND_NAME)s"
+msgstr "Bei %(BRAND_NAME)s anmelden"
 
 msgid "Network error"
 msgstr "Netzwerkfehler"
@@ -132,8 +132,8 @@ msgstr ""
 msgid "Back to sign in"
 msgstr "Zurück zur Anmeldung"
 
-msgid "Reset your PyDDNS password"
-msgstr "Setze dein PyDDNS-Passwort zurück"
+msgid "Reset your %(BRAND_NAME)s password"
+msgstr "Setze dein %(BRAND_NAME)s-Passwort zurück"
 
 #| msgid "Hide password"
 msgid "Reset your password"
@@ -141,10 +141,10 @@ msgstr "Setze dein Passwort zurück"
 
 #, python-format
 msgid ""
-"Hi %(user)s, someone requested a password reset for your PyDDNS account. "
+"Hi %(user)s, someone requested a password reset for your %(BRAND_NAME)s account. "
 "Click the button below to choose a new password."
 msgstr ""
-"Hallo %(user)s, jemand hat ein Zurücksetzen des Passworts für dein PyDDNS-"
+"Hallo %(user)s, jemand hat ein Zurücksetzen des Passworts für dein %(BRAND_NAME)s-"
 "Konto angefordert. Klick unten, um ein neues Passwort zu wählen."
 
 msgid "If the button doesn't work, copy and paste this URL into your browser:"
@@ -171,9 +171,9 @@ msgstr "Hallo %(user)s,"
 
 msgid ""
 "You're receiving this email because someone requested a password reset for "
-"your PyDDNS account."
+"your %(BRAND_NAME)s account."
 msgstr ""
-"Du erhältst diese E-Mail, weil jemand für dein PyDDNS-Konto ein Zurücksetzen"
+"Du erhältst diese E-Mail, weil jemand für dein %(BRAND_NAME)s-Konto ein Zurücksetzen"
 " des Passworts angefordert hat."
 
 msgid "Click the link below to choose a new password:"
@@ -413,9 +413,9 @@ msgstr "Füge das in ~/.ddclient.conf ein und führe ddclient -force aus"
 msgid "Force update for one subdomain"
 msgstr "Update einer Subdomain erzwingen"
 
-msgid "Replace 'your-password' with the password you use to sign into PyDDNS."
+msgid "Replace 'your-password' with the password you use to sign into %(BRAND_NAME)s."
 msgstr ""
-"Ersetze 'your-password' durch das Passwort, mit dem du dich bei PyDDNS "
+"Ersetze 'your-password' durch das Passwort, mit dem du dich bei %(BRAND_NAME)s "
 "anmeldest."
 
 msgid "Admin"

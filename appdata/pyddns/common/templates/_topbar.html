@@ -3,7 +3,7 @@
 <header class="topbar" x-data="{ navOpen: false }">
  <div class="topbar-inner">
   <a href="{% url 'main' %}" class="brand" style="color: inherit; text-decoration: none;">
-    <span class="brand-text"><b>Py</b>DDNS</span>
+    {% include "_brand.html" %}
   </a>
 
   <button class="btn btn-icon btn-ghost menu-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="menu">

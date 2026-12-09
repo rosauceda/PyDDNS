@@ -3,7 +3,7 @@
 
 {% get_current_language as CURRENT_LANG %}
 
-{% block title %}{% trans "Sign in to PyDDNS" %}{% endblock %}
+{% block title %}{% blocktrans %}Sign in to {{ BRAND_NAME }}{% endblocktrans %}{% endblock %}
 
 {% block body %}
 <div class="login-wrap"
@@ -71,13 +71,13 @@
   <div class="login-card">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <div class="brand">
-        <div class="brand-text"><b>Py</b>DDNS</div>
+        {% include "_brand.html" %}
       </div>
 
       {% include "_lang_toggle.html" %}
     </div>
 
-    <h1>{% trans "Sign in to PyDDNS" %}</h1>
+    <h1>{% blocktrans %}Sign in to {{ BRAND_NAME }}{% endblocktrans %}</h1>
     <p class="lead">{% trans "Welcome back. Sign in to manage your dynamic DNS records." %}</p>
 
     <form class="row" x-show="step === 'password'" @submit.prevent="submit()">

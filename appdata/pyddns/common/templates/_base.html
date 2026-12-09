@@ -3,11 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}PyDDNS{% endblock %}</title>
+  <title>{% block title %}{{ BRAND_NAME }}{% endblock %}</title>
+  <link rel="icon" href="{{ BRAND_FAVICON_URL }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'pyddns/css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'pyddns/css/brand.css' %}">
+  {% if BRAND_ACCENT %}
+  <style>
+    :root, [data-theme="light"] {
+      --accent: {{ BRAND_ACCENT }};
+      --accent-soft: color-mix(in oklch, {{ BRAND_ACCENT }} 15%, transparent);
+      {% if BRAND_ACCENT_INK %}--accent-ink: {{ BRAND_ACCENT_INK }};{% endif %}
+    }
+  </style>
+  {% endif %}
   <style>
     @keyframes spin { to { transform: rotate(360deg); } }
     [x-cloak] { display: none !important; }

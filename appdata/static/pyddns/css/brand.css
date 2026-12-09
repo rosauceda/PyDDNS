@@ -1,0 +1,35 @@
+/*
+ * Brand overrides — loaded right after styles.css, so anything set here wins.
+ *
+ * Quick path: set BRAND_ACCENT in .env (e.g. BRAND_ACCENT=#1e88e5) and you're
+ * done. For a full palette, uncomment and edit the variables below. Every
+ * colour in the UI comes from these; see the top of styles.css for the stock
+ * values. Any CSS colour works: #hex, rgb(), hsl(), oklch().
+ */
+
+/* Dark theme (default) */
+:root {
+  /* --accent:      #e8b75a;   buttons, links, highlights            */
+  /* --accent-ink:  #3a2a06;   text on top of --accent               */
+  /* --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent); */
+
+  /* --bg:          #16181d;   page background                       */
+  /* --surface:     #1f222a;   cards                                 */
+  /* --surface-2:   #272a33;   inputs, hovered rows                  */
+  /* --line:        #343843;   borders                               */
+  /* --text:        #f4f5f8;                                         */
+  /* --text-muted:  #aeb2bd;                                         */
+
+  /* --good: #4fcf9b;  --warn: #f5a95c;  --bad: #ec6b62;  --info: #6cb6e8; */
+}
+
+/* Light theme */
+[data-theme="light"] {
+  /* --bg:      #fafbfc; */
+  /* --surface: #ffffff; */
+  /* --text:    #23262e; */
+}
+
+/* Logo size in the topbar and on the login card */
+.brand-logo { height: 28px; width: auto; display: block; }
+.login-card .brand-logo { height: 36px; }

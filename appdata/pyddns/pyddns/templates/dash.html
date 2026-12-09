@@ -1,7 +1,7 @@
 {% extends "_base.html" %}
 {% load i18n %}{% load app_filters %}
 
-{% block title %}{% trans "Dashboard" %} — PyDDNS{% endblock %}
+{% block title %}{% trans "Dashboard" %} — {{ BRAND_NAME }}{% endblock %}
 
 {% block topbar %}{% include "_topbar.html" %}{% endblock %}
 
@@ -309,7 +309,7 @@
 curl -u {{ request.user.username }}:your-password \
   "https://{{ domain }}/nic/update?hostname={% if my_subdomains %}{{ my_subdomains.0.name }}{% else %}your-host{% endif %}.{{ domain }}&myip=auto"</div>
           <p style="font-size: 12px; color: var(--text-dim); margin-top: 8px;">
-            {% trans "Replace 'your-password' with the password you use to sign into PyDDNS." %}
+            {% blocktrans %}Replace 'your-password' with the password you use to sign into {{ BRAND_NAME }}.{% endblocktrans %}
           </p>
         </div>
       </div>

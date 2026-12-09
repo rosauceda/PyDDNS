@@ -2,6 +2,7 @@
 from django.conf import settings
 
 from common import twofactor
+from common.branding import brand_context
 
 
 def site_context(request):
@@ -19,6 +20,7 @@ def site_context(request):
 
     user = getattr(request, 'user', None)
     return {
+        **brand_context(),
         # Admins forced to use 2FA have no settings page: enrol, then carry on.
         'TWOFA_FORCED': bool(user and user.is_authenticated and twofactor.is_forced_for(user)),
         'PYDDNS_VERSION': getattr(settings, 'PYDDNS_VERSION', ''),

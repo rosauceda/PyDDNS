@@ -1,1 +1,1 @@
-{% load i18n %}{% trans "Reset your PyDDNS password" %}
+{% load i18n %}{% blocktrans %}Reset your {{ BRAND_NAME }} password{% endblocktrans %}

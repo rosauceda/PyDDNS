@@ -1,0 +1,11 @@
+{% comment %}
+Wordmark used by the topbar and the login card. BRAND_LOGO (image) wins over
+BRAND_NAME (text); the stock name keeps its two-tone "Py" + "DDNS" look.
+{% endcomment %}
+{% if BRAND_LOGO_URL %}
+  <img class="brand-logo" src="{{ BRAND_LOGO_URL }}" alt="{{ BRAND_NAME }}">
+{% elif BRAND_IS_DEFAULT %}
+  <span class="brand-text"><b>Py</b>DDNS</span>
+{% else %}
+  <span class="brand-text">{{ BRAND_NAME }}</span>
+{% endif %}

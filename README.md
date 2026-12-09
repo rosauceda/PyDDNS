@@ -189,6 +189,10 @@ Environment variables live in `.env` (template: [`.env-demo`](.env-demo)).
 | `SITE_URL` | Absolute base URL used by email templates for clickable links | ➖ |
 | `ADMIN_FORCE_2FA` | `0` (default) = two-factor is optional, everyone signs in as before. `1` = staff/superusers are sent to enrol right after their password and cannot use the app until they do. See [Two-factor authentication](#-two-factor-authentication) | ➖ |
 | `ALLOW_PASSWORD_RESET` | `1` (default) = users can reset their own passwords via email. `0` = admin-only: reset URLs return 404 and the "Forgot your password?" link is hidden | ➖ |
+| `BRAND_NAME` | Name shown instead of "PyDDNS" in the topbar, login, page titles, reset emails and authenticator apps (2FA issuer) | ➖ |
+| `BRAND_LOGO` | Logo image replacing the text wordmark: a path under `/static/` (e.g. `pyddns/brand/logo.svg`, files go in `appdata/static/pyddns/brand/`) or an `https://` URL | ➖ |
+| `BRAND_FAVICON` | Browser-tab icon, same format. Defaults to the bundled `pyddns/img/favicon.svg` | ➖ |
+| `BRAND_ACCENT` | Accent colour for buttons, links and highlights, e.g. `#1e88e5`. For a full palette edit `appdata/static/pyddns/css/brand.css` | ➖ |
 
 ### Development mode
 

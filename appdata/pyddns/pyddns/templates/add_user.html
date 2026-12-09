@@ -1,7 +1,7 @@
 {% extends "_base.html" %}
 {% load i18n %}
 
-{% block title %}{% if user %}{% trans "Edit user" %}{% else %}{% trans "Add user" %}{% endif %} — PyDDNS{% endblock %}
+{% block title %}{% if user %}{% trans "Edit user" %}{% else %}{% trans "Add user" %}{% endif %} — {{ BRAND_NAME }}{% endblock %}
 
 {% block topbar %}{% include "_topbar.html" %}{% endblock %}
 

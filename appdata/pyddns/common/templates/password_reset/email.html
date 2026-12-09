@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% trans "Reset your PyDDNS password" %}</title>
+<title>{% blocktrans %}Reset your {{ BRAND_NAME }} password{% endblocktrans %}</title>
 </head>
 <body style="margin:0; padding:0; background:#1a1d24; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#e8e9ed;">
   <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background:#1a1d24; padding: 32px 16px;">
@@ -13,7 +13,7 @@
           <tr>
             <td style="padding: 28px 32px 8px;">
               <div style="font-size:18px; font-weight:700; color:#e8e9ed; letter-spacing:-0.01em;">
-                <span style="color:#e8b75a;">Py</span>DDNS
+                {% if BRAND_IS_DEFAULT %}<span style="color:{{ BRAND_ACCENT|default:"#e8b75a" }};">Py</span>DDNS{% else %}{{ BRAND_NAME }}{% endif %}
               </div>
             </td>
           </tr>
@@ -23,11 +23,11 @@
                 {% trans "Reset your password" %}
               </h1>
               <p style="margin:0 0 16px; color:#bdbfc6; font-size:15px; line-height:1.5;">
-                {% blocktrans %}Hi {{ user }}, someone requested a password reset for your PyDDNS account. Click the button below to choose a new password.{% endblocktrans %}
+                {% blocktrans %}Hi {{ user }}, someone requested a password reset for your {{ BRAND_NAME }} account. Click the button below to choose a new password.{% endblocktrans %}
               </p>
               <p style="margin:24px 0; text-align:center;">
                 <a href="{{ protocol }}://{{ domain }}{% url 'common:password_reset_confirm' uidb64=uid token=token %}"
-                   style="display:inline-block; background:#e8b75a; color:#3a2a06; text-decoration:none; font-weight:600; padding:12px 24px; border-radius:10px; font-size:14px;">
+                   style="display:inline-block; background:{{ BRAND_ACCENT|default:"#e8b75a" }}; color:{{ BRAND_ACCENT_INK|default:"#3a2a06" }}; text-decoration:none; font-weight:600; padding:12px 24px; border-radius:10px; font-size:14px;">
                   {% trans "Set a new password" %}
                 </a>
               </p>

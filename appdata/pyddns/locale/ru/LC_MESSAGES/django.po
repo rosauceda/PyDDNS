@@ -40,8 +40,8 @@ msgstr "Все домены"
 msgid "Sign out"
 msgstr "Выйти"
 
-msgid "Sign in to PyDDNS"
-msgstr "Войти в PyDDNS"
+msgid "Sign in to %(BRAND_NAME)s"
+msgstr "Войти в %(BRAND_NAME)s"
 
 msgid "Network error"
 msgstr "Ошибка сети"
@@ -128,8 +128,8 @@ msgstr ""
 msgid "Back to sign in"
 msgstr "Вернуться ко входу"
 
-msgid "Reset your PyDDNS password"
-msgstr "Сброс пароля PyDDNS"
+msgid "Reset your %(BRAND_NAME)s password"
+msgstr "Сброс пароля %(BRAND_NAME)s"
 
 #| msgid "Hide password"
 msgid "Reset your password"
@@ -137,11 +137,11 @@ msgstr "Сбросить пароль"
 
 #, python-format
 msgid ""
-"Hi %(user)s, someone requested a password reset for your PyDDNS account. "
+"Hi %(user)s, someone requested a password reset for your %(BRAND_NAME)s account. "
 "Click the button below to choose a new password."
 msgstr ""
 "Привет, %(user)s, кто-то запросил сброс пароля для вашей учётной записи "
-"PyDDNS. Нажмите кнопку ниже, чтобы выбрать новый пароль."
+"%(BRAND_NAME)s. Нажмите кнопку ниже, чтобы выбрать новый пароль."
 
 msgid "If the button doesn't work, copy and paste this URL into your browser:"
 msgstr "Если кнопка не работает, скопируйте эту ссылку в браузер:"
@@ -165,10 +165,10 @@ msgstr "Привет, %(user)s,"
 
 msgid ""
 "You're receiving this email because someone requested a password reset for "
-"your PyDDNS account."
+"your %(BRAND_NAME)s account."
 msgstr ""
 "Вы получили это письмо, потому что кто-то запросил сброс пароля для вашей "
-"учётной записи PyDDNS."
+"учётной записи %(BRAND_NAME)s."
 
 msgid "Click the link below to choose a new password:"
 msgstr "Нажмите на ссылку ниже, чтобы выбрать новый пароль:"
@@ -402,10 +402,10 @@ msgstr "Вставьте в ~/.ddclient.conf и запустите ddclient -for
 msgid "Force update for one subdomain"
 msgstr "Принудительное обновление поддомена"
 
-msgid "Replace 'your-password' with the password you use to sign into PyDDNS."
+msgid "Replace 'your-password' with the password you use to sign into %(BRAND_NAME)s."
 msgstr ""
 "Замените 'your-password' на пароль, который вы используете для входа в "
-"PyDDNS."
+"%(BRAND_NAME)s."
 
 msgid "Admin"
 msgstr "Админ"

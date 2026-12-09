@@ -40,8 +40,8 @@ msgstr "すべてのドメイン"
 msgid "Sign out"
 msgstr "サインアウト"
 
-msgid "Sign in to PyDDNS"
-msgstr "PyDDNSにサインイン"
+msgid "Sign in to %(BRAND_NAME)s"
+msgstr "%(BRAND_NAME)sにサインイン"
 
 msgid "Network error"
 msgstr "ネットワークエラー"
@@ -124,8 +124,8 @@ msgstr ""
 msgid "Back to sign in"
 msgstr "サインインに戻る"
 
-msgid "Reset your PyDDNS password"
-msgstr "PyDDNSのパスワードをリセット"
+msgid "Reset your %(BRAND_NAME)s password"
+msgstr "%(BRAND_NAME)sのパスワードをリセット"
 
 #| msgid "Hide password"
 msgid "Reset your password"
@@ -133,10 +133,10 @@ msgstr "パスワードをリセット"
 
 #, python-format
 msgid ""
-"Hi %(user)s, someone requested a password reset for your PyDDNS account. "
+"Hi %(user)s, someone requested a password reset for your %(BRAND_NAME)s account. "
 "Click the button below to choose a new password."
 msgstr ""
-"%(user)s さん、PyDDNSアカウントのパスワードリセットがリクエストされました。下のボタンをクリックして新しいパスワードを選択してください。"
+"%(user)s さん、%(BRAND_NAME)sアカウントのパスワードリセットがリクエストされました。下のボタンをクリックして新しいパスワードを選択してください。"
 
 msgid "If the button doesn't work, copy and paste this URL into your browser:"
 msgstr "ボタンが動作しない場合は、このURLをブラウザにコピーして貼り付けてください:"
@@ -159,8 +159,8 @@ msgstr "%(user)s さん、"
 
 msgid ""
 "You're receiving this email because someone requested a password reset for "
-"your PyDDNS account."
-msgstr "PyDDNSアカウントのパスワードリセットがリクエストされたため、このメールをお送りしています。"
+"your %(BRAND_NAME)s account."
+msgstr "%(BRAND_NAME)sアカウントのパスワードリセットがリクエストされたため、このメールをお送りしています。"
 
 msgid "Click the link below to choose a new password:"
 msgstr "下のリンクをクリックして新しいパスワードを選択してください:"
@@ -394,8 +394,8 @@ msgstr "~/.ddclient.confに貼り付けて、ddclient -forceを実行してく�
 msgid "Force update for one subdomain"
 msgstr "1つのサブドメインを強制更新"
 
-msgid "Replace 'your-password' with the password you use to sign into PyDDNS."
-msgstr "'your-password'をPyDDNSにサインインするパスワードに置き換えてください。"
+msgid "Replace 'your-password' with the password you use to sign into %(BRAND_NAME)s."
+msgstr "'your-password'を%(BRAND_NAME)sにサインインするパスワードに置き換えてください。"
 
 msgid "Admin"
 msgstr "管理者"

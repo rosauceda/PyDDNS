@@ -159,6 +159,22 @@ PYDDNS_VERSION = '2.2.1'
 DNS_DOMAIN = os.environ.get('DNS_DOMAIN')
 OWN_ADMIN = os.environ.get('OWN_ADMIN')
 
+# ── Branding ──────────────────────────────────────────────────────────────
+# Everything is optional; unset values keep the stock PyDDNS look.
+#   BRAND_NAME     text shown in the topbar, login, page titles, emails and
+#                  the authenticator-app label (2FA issuer).
+#   BRAND_LOGO     path under /static/ (e.g. pyddns/brand/logo.svg) or an
+#                  absolute URL. When set, it replaces the text wordmark.
+#   BRAND_FAVICON  same, for the browser tab icon. Defaults to the bundled
+#                  pyddns/img/favicon.svg.
+#   BRAND_ACCENT   any CSS colour (#1e88e5, rgb(...), oklch(...)). Overrides
+#                  the accent used by buttons, links and highlights. For a full
+#                  palette edit static/pyddns/css/brand.css instead.
+BRAND_NAME = os.environ.get('BRAND_NAME', '').strip() or 'PyDDNS'
+BRAND_LOGO = os.environ.get('BRAND_LOGO', '').strip()
+BRAND_FAVICON = os.environ.get('BRAND_FAVICON', '').strip() or 'pyddns/img/favicon.svg'
+BRAND_ACCENT = os.environ.get('BRAND_ACCENT', '').strip()
+
 # ── Email ─────────────────────────────────────────────────────────────────
 # When EMAIL_HOST is set, real SMTP is used; otherwise emails are written
 # to the container stderr (console backend), which is convenient for dev
@@ -170,7 +186,7 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1').lower() in ('1', 'true', 'yes')
 EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', '0').lower() in ('1', 'true', 'yes')
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
-DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', f'PyDDNS <noreply@{DNS_DOMAIN or "localhost"}>')
+DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', f'{BRAND_NAME} <noreply@{DNS_DOMAIN or "localhost"}>')
 
 if EMAIL_HOST:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -187,7 +203,7 @@ ALLOW_PASSWORD_RESET = os.environ.get('ALLOW_PASSWORD_RESET', '1').lower() in ('
 # app until they do. Default 0, so enabling nothing locks out existing admins.
 ADMIN_FORCE_2FA = os.environ.get('ADMIN_FORCE_2FA', '0').lower() in ('1', 'true', 'yes')
 # Label shown by authenticator apps next to the account name.
-OTP_TOTP_ISSUER = f'PyDDNS ({DNS_DOMAIN})' if DNS_DOMAIN else 'PyDDNS'
+OTP_TOTP_ISSUER = f'{BRAND_NAME} ({DNS_DOMAIN})' if DNS_DOMAIN else BRAND_NAME
 # django-otp throttles wrong codes per device (exponential back-off) by default.
 
 # Used by password-reset emails to build absolute links. Falls back to

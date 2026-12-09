@@ -40,8 +40,8 @@ msgstr "所有域名"
 msgid "Sign out"
 msgstr "退出登录"
 
-msgid "Sign in to PyDDNS"
-msgstr "登录 PyDDNS"
+msgid "Sign in to %(BRAND_NAME)s"
+msgstr "登录 %(BRAND_NAME)s"
 
 msgid "Network error"
 msgstr "网络错误"
@@ -123,8 +123,8 @@ msgstr "如果该电子邮件地址存在账户,我们已发送密码重置说�
 msgid "Back to sign in"
 msgstr "返回登录"
 
-msgid "Reset your PyDDNS password"
-msgstr "重置您的 PyDDNS 密码"
+msgid "Reset your %(BRAND_NAME)s password"
+msgstr "重置您的 %(BRAND_NAME)s 密码"
 
 #| msgid "Hide password"
 msgid "Reset your password"
@@ -132,9 +132,9 @@ msgstr "重置您的密码"
 
 #, python-format
 msgid ""
-"Hi %(user)s, someone requested a password reset for your PyDDNS account. "
+"Hi %(user)s, someone requested a password reset for your %(BRAND_NAME)s account. "
 "Click the button below to choose a new password."
-msgstr "您好 %(user)s,有人请求重置您 PyDDNS 账户的密码。点击下面的按钮选择新密码。"
+msgstr "您好 %(user)s,有人请求重置您 %(BRAND_NAME)s 账户的密码。点击下面的按钮选择新密码。"
 
 msgid "If the button doesn't work, copy and paste this URL into your browser:"
 msgstr "如果按钮不起作用,请将此 URL 复制并粘贴到您的浏览器中:"
@@ -157,8 +157,8 @@ msgstr "您好 %(user)s,"
 
 msgid ""
 "You're receiving this email because someone requested a password reset for "
-"your PyDDNS account."
-msgstr "您收到此电子邮件是因为有人请求重置您 PyDDNS 账户的密码。"
+"your %(BRAND_NAME)s account."
+msgstr "您收到此电子邮件是因为有人请求重置您 %(BRAND_NAME)s 账户的密码。"
 
 msgid "Click the link below to choose a new password:"
 msgstr "点击下面的链接选择新密码:"
@@ -392,8 +392,8 @@ msgstr "将以下内容放入 ~/.ddclient.conf,然后运行 ddclient -force"
 msgid "Force update for one subdomain"
 msgstr "强制更新单个子域名"
 
-msgid "Replace 'your-password' with the password you use to sign into PyDDNS."
-msgstr "请将 'your-password' 替换为您登录 PyDDNS 使用的密码。"
+msgid "Replace 'your-password' with the password you use to sign into %(BRAND_NAME)s."
+msgstr "请将 'your-password' 替换为您登录 %(BRAND_NAME)s 使用的密码。"
 
 msgid "Admin"
 msgstr "管理员"

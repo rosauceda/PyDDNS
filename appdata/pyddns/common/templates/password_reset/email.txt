@@ -1,6 +1,6 @@
 {% load i18n %}{% blocktrans %}Hi {{ user }},{% endblocktrans %}
 
-{% blocktrans %}You're receiving this email because someone requested a password reset for your PyDDNS account.{% endblocktrans %}
+{% blocktrans %}You're receiving this email because someone requested a password reset for your {{ BRAND_NAME }} account.{% endblocktrans %}
 
 {% trans "Click the link below to choose a new password:" %}
 
@@ -11,4 +11,4 @@
 {% trans "This link will expire in a few hours for security." %}
 
 {% trans "Thanks," %}
-PyDDNS
+{{ BRAND_NAME }}
