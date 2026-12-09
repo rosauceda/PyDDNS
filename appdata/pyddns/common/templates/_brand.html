@@ -1,11 +1,11 @@
 {% comment %}
-Wordmark used by the topbar and the login card. BRAND_LOGO (image) wins over
-BRAND_NAME (text); the stock name keeps its two-tone "Py" + "DDNS" look.
+Wordmark used by the topbar and the login card: optional BRAND_LOGO image
+followed by BRAND_NAME (hidden with BRAND_SHOW_NAME=0 when the image already
+holds the name). Known names (PyDDNS, linkmyip) are drawn two-tone.
 {% endcomment %}
-{% if BRAND_LOGO_URL %}
-  <img class="brand-logo" src="{{ BRAND_LOGO_URL }}" alt="{{ BRAND_NAME }}">
-{% elif BRAND_IS_DEFAULT %}
-  <span class="brand-text"><b>Py</b>DDNS</span>
-{% else %}
-  <span class="brand-text">{{ BRAND_NAME }}</span>
+<span class="brand-mark">
+{% if BRAND_LOGO_URL %}<img class="brand-logo" src="{{ BRAND_LOGO_URL }}" alt="{% if not BRAND_SHOW_NAME %}{{ BRAND_NAME }}{% endif %}">{% endif %}
+{% if BRAND_SHOW_NAME or not BRAND_LOGO_URL %}
+  {% if BRAND_TWO_TONE %}<span class="brand-text"><b>{{ BRAND_TWO_TONE.0 }}</b>{{ BRAND_TWO_TONE.1 }}</span>{% else %}<span class="brand-text">{{ BRAND_NAME }}</span>{% endif %}
 {% endif %}
+</span>

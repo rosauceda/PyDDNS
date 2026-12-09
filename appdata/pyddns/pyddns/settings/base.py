@@ -160,20 +160,33 @@ DNS_DOMAIN = os.environ.get('DNS_DOMAIN')
 OWN_ADMIN = os.environ.get('OWN_ADMIN')
 
 # ── Branding ──────────────────────────────────────────────────────────────
-# Everything is optional; unset values keep the stock PyDDNS look.
+# Everything is optional; unset values use the linkmyip branding below.
 #   BRAND_NAME     text shown in the topbar, login, page titles, emails and
 #                  the authenticator-app label (2FA issuer).
 #   BRAND_LOGO     path under /static/ (e.g. pyddns/brand/logo.svg) or an
-#                  absolute URL. When set, it replaces the text wordmark.
+#                  absolute URL. Shown before the name (set BRAND_SHOW_NAME=0
+#                  when the image already contains the name).
 #   BRAND_FAVICON  same, for the browser tab icon. Defaults to the bundled
 #                  pyddns/img/favicon.svg.
 #   BRAND_ACCENT   any CSS colour (#1e88e5, rgb(...), oklch(...)). Overrides
 #                  the accent used by buttons, links and highlights. For a full
 #                  palette edit static/pyddns/css/brand.css instead.
-BRAND_NAME = os.environ.get('BRAND_NAME', '').strip() or 'PyDDNS'
-BRAND_LOGO = os.environ.get('BRAND_LOGO', '').strip()
-BRAND_FAVICON = os.environ.get('BRAND_FAVICON', '').strip() or 'pyddns/img/favicon.svg'
-BRAND_ACCENT = os.environ.get('BRAND_ACCENT', '').strip()
+#   BRAND_URL      your public site, linked from the footer.
+# Set BRAND_NAME=PyDDNS and BRAND_LOGO/BRAND_URL to '-' for the stock look.
+def _brand_env(name, default):
+    value = os.environ.get(name, '').strip()
+    if value == '-':  # explicit "none"
+        return ''
+    return value or default
+
+
+BRAND_NAME = _brand_env('BRAND_NAME', 'linkmyip') or 'PyDDNS'
+BRAND_LOGO = _brand_env('BRAND_LOGO', 'pyddns/img/logo.svg')
+BRAND_FAVICON = _brand_env('BRAND_FAVICON', 'pyddns/img/favicon.svg') or 'pyddns/img/favicon.svg'
+BRAND_ACCENT = _brand_env('BRAND_ACCENT', '')
+# Public site linked from the footer (next to the required PyDDNS credit).
+BRAND_URL = _brand_env('BRAND_URL', 'https://linkmyip.com')
+BRAND_SHOW_NAME = os.environ.get('BRAND_SHOW_NAME', '1').lower() in ('1', 'true', 'yes')
 
 # ── Email ─────────────────────────────────────────────────────────────────
 # When EMAIL_HOST is set, real SMTP is used; otherwise emails are written

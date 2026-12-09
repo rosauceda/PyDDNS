@@ -4,13 +4,17 @@ Do not remove or hide. See LICENSE for terms.
 {% endcomment %}
 <footer class="site-footer">
   <div class="left">
-    PyDDNS <span class="mono">· v{{ PYDDNS_VERSION }}</span>
+    {{ BRAND_NAME }} <span class="mono">· v{{ PYDDNS_VERSION }}</span>
   </div>
   <div class="right">
     <span>© 2018&ndash;2026 Leandro Peralta</span>
     <span class="sep">·</span>
     <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPLv3</a>
+    {% if BRAND_URL %}
     <span class="sep">·</span>
-    <a href="https://github.com/olimpo88/PyDDNS" target="_blank" rel="noopener noreferrer">Source</a>
+    <a href="{{ BRAND_URL }}" target="_blank" rel="noopener noreferrer">{{ BRAND_URL_LABEL }}</a>
+    {% endif %}
+    <span class="sep">·</span>
+    <span>{% if not BRAND_IS_DEFAULT %}Based on {% endif %}<a href="https://github.com/olimpo88/PyDDNS" target="_blank" rel="noopener noreferrer">{% if BRAND_IS_DEFAULT %}Source{% else %}PyDDNS{% endif %}</a></span>
   </div>
 </footer>

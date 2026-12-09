@@ -5,11 +5,34 @@ from common.branding import asset_url, ink_for, safe_color
 
 
 @pytest.mark.django_db
-def test_defaults_keep_stock_look(client):
+def test_defaults_are_linkmyip(client):
+    html = client.get(reverse('common:login')).content.decode()
+    assert '<span class="brand-text"><b>link</b>myip</span>' in html
+    assert '/static/pyddns/img/logo.svg' in html
+    assert '/static/pyddns/img/favicon.svg' in html
+    assert 'href="https://linkmyip.com"' in html
+    assert 'Based on <a href="https://github.com/olimpo88/PyDDNS"' in html
+
+
+@pytest.mark.django_db
+def test_stock_look_still_available(client, settings):
+    settings.BRAND_NAME = 'PyDDNS'
+    settings.BRAND_LOGO = ''
+    settings.BRAND_ACCENT = '#e8b75a'
     html = client.get(reverse('common:login')).content.decode()
     assert '<b>Py</b>DDNS' in html
-    assert '/static/pyddns/img/favicon.svg' in html
+    assert 'Based on' not in html
+    settings.BRAND_ACCENT = ''
+    html = client.get(reverse('common:login')).content.decode()
     assert '--accent:' not in html.split('styles.css')[1]
+
+
+@pytest.mark.django_db
+def test_logo_only(client, settings):
+    settings.BRAND_SHOW_NAME = False
+    html = client.get(reverse('common:login')).content.decode()
+    assert 'alt="linkmyip"' in html
+    assert 'class="brand-text"' not in html
 
 
 @pytest.mark.django_db
@@ -19,7 +42,8 @@ def test_custom_brand_on_login(client, settings):
     settings.BRAND_FAVICON = 'https://cdn.example.com/fav.png'
     settings.BRAND_ACCENT = '#1e88e5'
     html = client.get(reverse('common:login')).content.decode()
-    assert 'src="/static/pyddns/brand/logo.svg" alt="Acme DNS"' in html
+    assert 'src="/static/pyddns/brand/logo.svg"' in html
+    assert '<span class="brand-text">Acme DNS</span>' in html
     assert 'href="https://cdn.example.com/fav.png"' in html
     assert '--accent: #1e88e5;' in html
     assert 'Acme DNS' in html.split('<title>')[1].split('</title>')[0]
@@ -28,8 +52,10 @@ def test_custom_brand_on_login(client, settings):
 @pytest.mark.django_db
 def test_custom_name_without_logo_is_text(client, settings):
     settings.BRAND_NAME = 'Acme DNS'
+    settings.BRAND_LOGO = ''
     html = client.get(reverse('common:login')).content.decode()
     assert '<span class="brand-text">Acme DNS</span>' in html
+    assert 'brand-logo' not in html
 
 
 def test_unsafe_accent_is_dropped():

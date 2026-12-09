@@ -48,12 +48,20 @@ def ink_for(color):
     return '#15171c' if (lum + 0.05) / 0.0545 >= 1.05 / (lum + 0.05) else '#ffffff'
 
 
+# Names drawn two-tone (first part in the accent colour).
+_TWO_TONE = {'PyDDNS': ('Py', 'DDNS'), 'linkmyip': ('link', 'myip')}
+
+
 def brand_context():
     name = getattr(settings, 'BRAND_NAME', '') or 'PyDDNS'
     accent = safe_color(getattr(settings, 'BRAND_ACCENT', ''))
     return {
         'BRAND_NAME': name,
         'BRAND_IS_DEFAULT': name == 'PyDDNS',
+        'BRAND_TWO_TONE': _TWO_TONE.get(name),
+        'BRAND_URL': getattr(settings, 'BRAND_URL', ''),
+        'BRAND_URL_LABEL': re.sub(r'^https?://', '', getattr(settings, 'BRAND_URL', '')).rstrip('/'),
+        'BRAND_SHOW_NAME': getattr(settings, 'BRAND_SHOW_NAME', True),
         'BRAND_LOGO_URL': asset_url(getattr(settings, 'BRAND_LOGO', '')),
         'BRAND_FAVICON_URL': asset_url(getattr(settings, 'BRAND_FAVICON', '') or 'pyddns/img/favicon.svg'),
         'BRAND_ACCENT': accent,

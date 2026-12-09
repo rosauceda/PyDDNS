@@ -30,6 +30,8 @@
   /* --text:    #23262e; */
 }
 
-/* Logo size in the topbar and on the login card */
-.brand-logo { height: 28px; width: auto; display: block; }
-.login-card .brand-logo { height: 36px; }
+/* Logo + name in the topbar and on the login card */
+.brand-mark { display: inline-flex; align-items: center; gap: 10px; }
+
+.brand-logo { height: 26px; width: auto; display: block; border-radius: 6px; }
+.login-card .brand-logo { height: 32px; }
