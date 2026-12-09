@@ -59,9 +59,9 @@
                   <span class="mono" style="font-size: 12.5px; color: var(--text-muted);">@{{ s.user.username }}</span>
                 </div>
               </td>
-              <td class="mono" style="color: var(--text-muted);">{{ s.name|last_ip }}</td>
+              <td class="mono" style="color: var(--text-muted);">{{ s.last_ip }}</td>
               <td style="color: var(--text-muted);">
-                {% with last=s.name|last_update %}
+                {% with last=s.last_update %}
                   {% if last != "---" %}{{ last|timesince }} {% trans "ago" %}{% else %}—{% endif %}
                 {% endwith %}
               </td>

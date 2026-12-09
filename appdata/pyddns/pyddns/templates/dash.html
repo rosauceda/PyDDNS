@@ -166,7 +166,7 @@
         {% if my_subdomains %}
           <div class="subs">
             {% for d in my_subdomains %}
-              {% with last_known=d.name|last_ip last_when=d.name|last_update %}
+              {% with last_known=d.last_ip last_when=d.last_update %}
               <div class="sub-row">
                 <div class="fqdn">
                   <button class="btn btn-icon btn-ghost" title="{% trans 'Copy' %}"
@@ -182,7 +182,7 @@
                   {% if last_when != "---" %}{{ last_when|timesince }} {% trans "ago" %}{% else %}—{% endif %}
                 </div>
                 <div class="spark-cell" style="color: var(--accent);">
-                  {{ d.name|sparkline_24h }}
+                  {{ d.sparkline }}
                 </div>
                 <div class="actions">
                   <button class="btn btn-sm btn-primary"

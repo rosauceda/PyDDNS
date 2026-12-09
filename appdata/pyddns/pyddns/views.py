@@ -20,6 +20,9 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 from pyddns.models import SubDomain
+from pyddns.stats import attach_sync_stats
+from django.core.cache import cache
+from django.db.models import OuterRef, Subquery
 from django.db.models import Q
 from common import twofactor
 from common.utils import get_client_ip
@@ -59,7 +62,7 @@ def main(request,id_user=None):
     username = user.username
     actividad = Activity_log.objects.filter(user_affected=username, action="SYNC")
 
-    my_subdomains = SubDomain.objects.filter(user=user).order_by('name')
+    my_subdomains = attach_sync_stats(SubDomain.objects.filter(user=user).order_by('name'))
     domain = settings.DNS_DOMAIN
 
     ip_x_forwarded = None
@@ -67,9 +70,14 @@ def main(request,id_user=None):
         ip_x_forwarded = request.META['HTTP_X_FORWARDED_FOR']
 
     # Stats over the last 24 hours for the cards on the dashboard.
+    # One aggregate query instead of two counts.
     last_24h = timezone.now() - timedelta(hours=24)
-    syncs_24h = actividad.filter(date__gte=last_24h).count()
-    failed_24h = actividad.filter(date__gte=last_24h).exclude(code__in=['good', 'nochg']).count()
+    counts = actividad.filter(date__gte=last_24h).aggregate(
+        syncs=Count('id_log'),
+        failed=Count('id_log', filter=~Q(code__in=['good', 'nochg'])),
+    )
+    syncs_24h = counts['syncs']
+    failed_24h = counts['failed']
 
     paginator = Paginator(actividad, 10)
     page = request.GET.get('page')
@@ -117,7 +125,17 @@ def manage(request):
 @user_passes_test(lambda u: u.is_superuser,login_url='/common/permission_denied')
 def users(request, buscar=None):
     #print buscar
-    users=User.objects.all().order_by('username')
+    last_sync = (
+        Activity_log.objects
+        .filter(action='SYNC', user_affected=OuterRef('username'))
+        .order_by('-date')
+        .values('date')[:1]
+    )
+    users=User.objects.all().order_by('username').annotate(
+        domain_count=Count('subdomain', distinct=True),
+        last_sync=Subquery(last_sync),
+        has_2fa_flag=twofactor.has_2fa_expression(),
+    )
 
     if buscar:
         users=users.filter( Q(first_name__icontains=buscar) | Q(last_name__icontains=buscar) | Q(username__icontains=buscar) )
@@ -138,7 +156,7 @@ def users(request, buscar=None):
 
 @user_passes_test(lambda u: u.is_superuser,login_url='/common/permission_denied')
 def domains(request, buscar=None):
-    subdomains=SubDomain.objects.all().order_by('name')
+    subdomains=SubDomain.objects.select_related('user').order_by('name')
 
     #print buscar
     if buscar:
@@ -158,6 +176,7 @@ def domains(request, buscar=None):
     except EmptyPage:
         # If page is out of range (e.g. 9999), deliver last page of results.
         list_subdomains = paginator.page(paginator.num_pages)
+    list_subdomains.object_list = attach_sync_stats(list_subdomains.object_list, with_sparkline=False)
     return render(request,"subdomains.html",{ 'list_subdomains': list_subdomains, "buscar":buscar, 'domain':domain })
 
 
@@ -462,16 +481,9 @@ def set_ip_web(request, domain, ip):
         #print return_code
         #if return_code != "nochg":
 
-        register=False
-        last_activity=Activity_log.objects.filter(user_affected=username).last()
-        if last_activity:
-            if last_activity.code != return_code or return_code == "good":
-                register=True
-        else:
-            register=True
-
-        if register:
-            Activity_log(action='SYNC', agent=agent , ip=ip, code=return_code, xforward=ip_x_forwarded, user_affected=subdomain_obj.user.username, domain=domain, result="%s"%(message)).save()
+        owner = subdomain_obj.user.username
+        if should_log_sync(owner, domain, return_code):
+            Activity_log(action='SYNC', agent=agent , ip=ip, code=return_code, xforward=ip_x_forwarded, user_affected=owner, domain=domain, result="%s"%(message)).save()
 
     return HttpResponse(json.dumps(myjson))
 
@@ -480,9 +492,41 @@ def set_ip_web(request, domain, ip):
 
 
 
+def should_log_sync(username, domain, return_code):
+    """Dedup for SYNC rows: always log "good"; otherwise log only when the
+    code differs from the last SYNC logged for this user and hostname.
+
+    Activity_log orders by -id_log, so the newest row is .first(); the old
+    code used .last(), which compared against the oldest row instead.
+    """
+    if return_code == "good":
+        return True
+    last_code = (
+        Activity_log.objects
+        .filter(action='SYNC', user_affected=username, domain=domain)
+        .order_by('-date', '-id_log')
+        .values_list('code', flat=True)
+        .first()
+    )
+    return last_code != return_code
+
+
+DNS_HOST_CACHE_SECONDS = 300
+
+
+def dns_server_ip():
+    """Resolve DNS_HOST once every few minutes instead of on every update."""
+    key = 'pyddns:dns_host_ip:%s' % settings.DNS_HOST
+    ip = cache.get(key)
+    if ip is None:
+        ip = socket.gethostbyname(settings.DNS_HOST)
+        cache.set(key, ip, DNS_HOST_CACHE_SECONDS)
+    return ip
+
+
 def set_ip(request, domain, ip):
     resolver = dns.resolver.Resolver()
-    resolver.nameservers = [socket.gethostbyname(settings.DNS_HOST)]
+    resolver.nameservers = [dns_server_ip()]
     try:
         ip_dig = resolver.resolve(domain, "A")[0]
     except Exception:
@@ -566,12 +610,10 @@ def updateip(request):
                             user = authenticate(username=username, password=passwd)
                             if user is not None and user.is_active:
 
-                                user_subdomains = SubDomain.objects.filter(user=user)
-                                valid_domain = False
-
-                                for sub in user_subdomains:
-                                    if domain == "%s.%s" % (sub.name, settings.DNS_DOMAIN):
-                                        valid_domain = True
+                                suffix = "." + settings.DNS_DOMAIN
+                                valid_domain = domain.endswith(suffix) and SubDomain.objects.filter(
+                                    user=user, name=domain[:-len(suffix)]
+                                ).exists()
 
                                 if valid_domain:
                                     return_code, message = set_ip(request, domain, ip)
@@ -597,16 +639,7 @@ def updateip(request):
         return_code="abuse"
         message="You have exceeded the maximum number of attempts"
 
-    #if return_code != "nochg":
-    register=False
-    last_activity=Activity_log.objects.filter(user_affected=username).last()
-    if last_activity:
-        if last_activity.code != return_code or return_code == "good":
-            register=True
-    else:
-        register=True
-
-    if register:
+    if should_log_sync(username, domain, return_code):
         Activity_log(action='SYNC', agent=agent , ip=ip, code=return_code, xforward=ip_x_forwarded, user_affected=username, domain=domain, result="%s"%(message)).save()
 
     return HttpResponse(return_code)

@@ -1,10 +1,8 @@
 from django import template
-from datetime import timedelta
 from django.contrib.auth.models import User
-from django.utils import timezone
-from django.utils.safestring import mark_safe
 from common import twofactor
 from pyddns.models import SubDomain
+from pyddns.stats import sync_stats
 from common.models import Activity_log
 from django.conf import settings
 
@@ -46,42 +44,9 @@ def last_update(subdomain):
 @register.filter(name='sparkline_24h')
 def sparkline_24h(subdomain):
     """Render a 24-bucket SVG sparkline (one column per hour over the last
-    24h). Each column is filled if a successful SYNC happened in that bucket,
-    otherwise it shows as a thin grey gap."""
-    domain = '%s.%s' % (subdomain, settings.DNS_DOMAIN)
-    now = timezone.now()
-    start = now - timedelta(hours=24)
-    rows = list(
-        Activity_log.objects
-        .filter(action='SYNC', code='good', domain=domain, date__gte=start)
-        .values_list('date', flat=True)
-    )
-    buckets = [False] * 24
-    for d in rows:
-        idx = int((d - start).total_seconds() // 3600)
-        if 0 <= idx < 24:
-            buckets[idx] = True
-
-    width, height, gap = 90, 26, 1.6
-    n = len(buckets)
-    bw = (width - gap * (n - 1)) / n
-    parts = [f'<svg class="spark" viewBox="0 0 {width} {height}" preserveAspectRatio="none" aria-hidden="true">']
-    for i, ok in enumerate(buckets):
-        x = i * (bw + gap)
-        y = 4 if ok else 10
-        h = (height - 8) if ok else (height - 18)
-        if ok:
-            parts.append(
-                f'<rect x="{x:.2f}" y="{y}" width="{bw:.2f}" height="{h}" rx="1.2" '
-                f'fill="currentColor" style="opacity:0.85"/>'
-            )
-        else:
-            parts.append(
-                f'<rect x="{x:.2f}" y="{y}" width="{bw:.2f}" height="{h}" rx="1.2" '
-                f'fill="var(--line)"/>'
-            )
-    parts.append('</svg>')
-    return mark_safe(''.join(parts))
+    24h) for a single subdomain. Views that list many subdomains should use
+    pyddns.stats.attach_sync_stats instead, which batches the queries."""
+    return sync_stats([subdomain])[subdomain]['sparkline']
 
 
 @register.filter(name='get_initials')

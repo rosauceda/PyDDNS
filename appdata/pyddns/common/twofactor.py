@@ -10,6 +10,7 @@ import re
 import qrcode
 import qrcode.image.svg
 from django.conf import settings
+from django.db.models import BooleanField, Exists, ExpressionWrapper, OuterRef, Q
 from django.utils import timezone
 from django_otp import devices_for_user, user_has_device
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
@@ -30,6 +31,16 @@ PENDING_MAX_ATTEMPTS = 5
 def has_2fa(user):
     """True if the user has a confirmed second factor."""
     return bool(user and user.is_authenticated and user_has_device(user))
+
+
+def has_2fa_expression(user_ref='pk'):
+    """Query expression equal to has_2fa() for each row of a User queryset,
+    so lists can show the 2FA badge without two queries per user."""
+    return ExpressionWrapper(
+        Q(Exists(TOTPDevice.objects.filter(user=OuterRef(user_ref), confirmed=True)))
+        | Q(Exists(StaticDevice.objects.filter(user=OuterRef(user_ref), confirmed=True))),
+        output_field=BooleanField(),
+    )
 
 
 def is_forced_for(user):

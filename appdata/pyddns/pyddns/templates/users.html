@@ -119,13 +119,13 @@
                 {% else %}
                   <span class="badge">{% trans "user" %}</span>
                 {% endif %}
-                {% if u|has_2fa %}<span class="badge" title="{% trans 'Two-factor authentication' %}">2FA</span>{% endif %}
+                {% if u.has_2fa_flag %}<span class="badge" title="{% trans 'Two-factor authentication' %}">2FA</span>{% endif %}
               </td>
               <td>
-                <a class="btn btn-sm btn-ghost" href="{% url 'main' %}{{ u.id }}" title="{% trans 'View domains' %}">{{ u|count_domain }}</a>
+                <a class="btn btn-sm btn-ghost" href="{% url 'main' %}{{ u.id }}" title="{% trans 'View domains' %}">{{ u.domain_count }}</a>
               </td>
               <td style="color: var(--text-muted);">
-                {% with last=u|last_user_sync %}
+                {% with last=u.last_sync %}
                   {% if last %}{{ last|timesince }} {% trans "ago" %}{% else %}{% trans "Never" %}{% endif %}
                 {% endwith %}
               </td>
@@ -141,7 +141,7 @@
                       </svg>
                     </a>
                   {% endif %}
-                  {% if u.id != request.user.id and u|has_2fa %}
+                  {% if u.id != request.user.id and u.has_2fa_flag %}
                     <button class="btn btn-sm btn-ghost" @click="confirm2fa = { id: '{{ u.id }}', name: '{{ u.username }}' }"
                             title="{% trans 'Reset 2FA' %}" aria-label="{% trans 'Reset 2FA' %}">
                       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

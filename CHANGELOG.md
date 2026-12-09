@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster dashboard and admin lists.** The dashboard, the admin domain list
+  and the users list now fetch last IP, last update, 24h sparkline, domain
+  count, last sync and 2FA status in a fixed number of queries instead of
+  2–3 queries per row.
+- **Indexes on `activity_log`** for the `/nic/update` throttles (ip, user),
+  the dashboard lookups (domain, user), the login/2FA throttle (xforward) and
+  log pruning (date). Migration `common.0002`; on a very large log table the
+  index build briefly blocks writes.
+- The IP of `DNS_HOST` is cached for 5 minutes instead of being resolved on
+  every update.
+
+### Fixed
+
+- SYNC log dedup compared the new result with the **oldest** row of the user
+  (`.last()` on a `-id_log` ordering). It now compares with the newest SYNC of
+  the same user and hostname, so repeated errors and `nochg` are logged once.
+- Web "update IP" as admin deduplicated against the admin's rows instead of
+  the domain owner's.
+
 ## [2.2.1] — 2026-10-29
 
 ### Changed

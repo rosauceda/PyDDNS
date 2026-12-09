@@ -27,6 +27,15 @@ class Activity_log(models.Model):
     class Meta:
         db_table=u'activity_log'
         ordering = ['-id_log']
+        # Match the hot lookups: /nic/update throttling (ip, user), the
+        # dashboard (domain, user) and the 2FA/login throttle (xforward).
+        indexes = [
+            models.Index(fields=['domain', 'action', 'code', 'date'], name='alog_domain_action_idx'),
+            models.Index(fields=['user_affected', 'action', 'date'], name='alog_user_action_idx'),
+            models.Index(fields=['ip', 'action', 'date'], name='alog_ip_action_idx'),
+            models.Index(fields=['xforward', 'action', 'date'], name='alog_xfwd_action_idx'),
+            models.Index(fields=['date'], name='alog_date_idx'),
+        ]
 
     class Admin:
         pass
