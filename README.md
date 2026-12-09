@@ -146,8 +146,9 @@ cp .env-demo .env
 # 2. Generate a Django secret key — paste it into DJANGO_SECRET_KEY in .env
 docker run --rm python:3.11-slim python -c "import secrets; print(secrets.token_urlsafe(50))"
 
-# 3. Build and start the stack
-docker compose build
+# 3. Pull the published image and start the stack
+#    (or `docker compose build` to build it locally from source)
+docker compose pull
 docker compose up -d
 
 # 4. Watch services become healthy
@@ -197,7 +198,25 @@ DJANGO_DEBUG=1
 DJANGO_SETTINGS_MODULE=pyddns.settings.development
 ```
 
-Then `docker compose restart python` — Gunicorn picks up code changes automatically via `--reload`.
+Then start with the dev overlay, which mounts `appdata/pyddns` over the code baked into the image so Gunicorn's `--reload` picks up your edits:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+
+### Automatic deploy
+
+Every push to `master` runs the tests, builds the image and publishes it to `ghcr.io/rosauceda/pyddns` (tags `latest`, `sha-<commit>` and `vX.Y.Z` for git tags) — see [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml). If the deploy secrets below are set, the same workflow then SSHes into your server and runs `git pull --ff-only && docker compose pull python && docker compose up -d`. Without them the deploy job is skipped. The server needs a git checkout of this repo on `master` (compose file, nginx config and static files come from it) plus its `.env`.
+
+| Secret | Value |
+|--------|-------|
+| `DEPLOY_HOST` | Server hostname or IP |
+| `DEPLOY_USER` | SSH user (must be able to run `docker`) |
+| `DEPLOY_SSH_KEY` | Private key for that user (ed25519 recommended) |
+| `DEPLOY_PATH` | Path of the PyDDNS checkout on the server (where `.env` lives) |
+| `DEPLOY_PORT` | Optional, SSH port (default `22`) |
+
+Add them under *Settings → Secrets and variables → Actions*. To roll back, set `PYDDNS_IMAGE=ghcr.io/rosauceda/pyddns:sha-<commit>` in the server's `.env` and run `docker compose up -d python`; while pinned, automatic deploys keep that version. Remove the line to go back to `latest`.
 
 <details>
 <summary><strong>DNS zone setup (NS delegation, glue records)</strong></summary>

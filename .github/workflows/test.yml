@@ -1,9 +1,9 @@
 name: Tests
 
 on:
-  push:
-    branches: [master, main]
+  # Pushes to master run this via docker-publish.yml (tests gate the image).
   pull_request:
+  workflow_call:
 
 jobs:
   test:

@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install --yes --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-COPY requirements.txt ./
+COPY docker/requirements.txt ./
 RUN pip wheel --wheel-dir /wheels -r requirements.txt
 
 
@@ -30,7 +30,16 @@ RUN pip install /wheels/*.whl && rm -rf /wheels
 
 WORKDIR /usr/src/app
 
-COPY --chmod=0755 runserver.sh /script/
+COPY --chmod=0755 docker/runserver.sh /script/
+
+# Bake the application code into the image so a deploy is just
+# `docker compose pull && up -d`. In development docker-compose.dev.yml
+# bind-mounts ./appdata/pyddns over this path for live reload.
+COPY --chown=app:app appdata/pyddns/ /usr/src/app/
+
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+LABEL org.opencontainers.image.source="https://github.com/rosauceda/PyDDNS"
 
 EXPOSE 8000
 

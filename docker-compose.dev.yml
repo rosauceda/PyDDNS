@@ -1,0 +1,10 @@
+# Development overlay: mounts the source tree over the code baked into the
+# image so Gunicorn's --reload (enabled when DJANGO_DEBUG=1) picks up edits.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+
+services:
+  python:
+    image: pyddns:dev
+    volumes:
+      - ./appdata/pyddns:/usr/src/app

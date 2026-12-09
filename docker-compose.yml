@@ -14,8 +14,13 @@ services:
     networks:
       red:
   python:
-    image: pyddns:5.2.0
-    build: ./docker
+    # Published by .github/workflows/docker-publish.yml. Pin a tag (e.g.
+    # PYDDNS_IMAGE=ghcr.io/rosauceda/pyddns:sha-abc1234) in .env to freeze a
+    # version; `docker compose build` still works for local images.
+    image: '${PYDDNS_IMAGE:-ghcr.io/rosauceda/pyddns:latest}'
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
     restart: always
     read_only: true
     tmpfs:
@@ -24,9 +29,8 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    volumes:
-      - ./appdata/pyddns:/usr/src/app
-      - ./appdata/static/node_modules:/usr/src/app/static/node_modules
+    # Code is baked into the image. For live-reload development use:
+    #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
     environment:
       DNS_HOST: ddns
       DNS_API_PORT: 8080

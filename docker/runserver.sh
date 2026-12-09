@@ -2,11 +2,10 @@
 set -e
 
 cd /usr/src/app
-if [ ! -f manage.py ]; then
-    django-admin startproject app .
-fi
 
-python manage.py makemigrations
+# Migrations are committed to the repo and baked into the image, so we only
+# apply them here. Generating them at boot (makemigrations) created files
+# inside the container that drifted from the repo and slowed every start.
 python manage.py migrate --noinput
 
 if [[ ! -z "${DJANGO_SU_NAME}" ]]; then
@@ -45,5 +44,6 @@ fi
 exec gunicorn pyddns.wsgi:application \
     --bind 0.0.0.0:8000 \
     $GUNICORN_OPTS \
+    --control-socket /tmp/gunicorn.ctl \
     --access-logfile - \
     --error-logfile -

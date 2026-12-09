@@ -34,14 +34,19 @@ appdata/static/node_modules/
 .mypy_cache/
 .ruff_cache/
 
-# Django generated migrations (gitignored on purpose)
+# Local dev DB. Migrations (0001_initial etc.) are committed and MUST be
+# included in the image, since the container no longer runs makemigrations.
 appdata/pyddns/db.sqlite3
-appdata/pyddns/common/migrations/[0-9]*.py
-appdata/pyddns/pyddns/migrations/[0-9]*.py
 
 # Logs
 logs/
 *.log
+
+# Not needed in the image (served by nginx / used only on the host)
+appdata/static/
+config/
+scripts/
+.github/
 
 # Misc
 README.md
