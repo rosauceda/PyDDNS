@@ -181,6 +181,8 @@ Environment variables live in `.env` (template: [`.env-demo`](.env-demo)).
 | `DJANGO_ADMIN_URL` | Path of `/admin` (rename for security through obscurity) | ➖ |
 | `DNS_ALLOW_AGENT` | Comma-separated **substring** allowlist matched against the `User-Agent` header on `/nic/update`. Empty = any UA accepted (useful for routers with non-standard UAs like Fritz!Box, MikroTik). Example: `ddclient,DynDNS,FRITZ` | ➖ |
 | `OWN_ADMIN` | `1` = every user can create their own subdomains. `0` = only superusers can create subdomains (admin-curated mode) | ➖ |
+| `DOMAINS` | Multi-domain mode only: comma-separated zones served by BIND (default: `DOMAIN`). See [Multiple domains](#-multiple-domains) | ➖ |
+| `TSIG_KEY_NAME` / `TSIG_SECRET` | Multi-domain mode only: TSIG key shared by PyDDNS and BIND for RFC 2136 updates | ➖ |
 | `HTTP_PORT` / `HTTPS_PORT` / `DNS_PORT` | Host-side ports nginx and BIND bind to (defaults: 80 / 443 / 53) | ➖ |
 | `ENABLE_REST_API` | Set to `1` to expose Token-authenticated `/api/` endpoints (off by default) | ➖ |
 | `EMAIL_HOST` / `_PORT` / `_HOST_USER` / `_HOST_PASSWORD` | SMTP credentials. Empty `EMAIL_HOST` = log emails to stderr instead of sending (zero-config in dev) | ➖ |
@@ -287,6 +289,26 @@ In production settings, `SECURE_SSL_REDIRECT` forces HTTP → HTTPS, HSTS is set
 </details>
 
 ---
+
+## 🌐 Multiple domains
+
+PyDDNS can serve subdomains in several zones at once (`casa.ddns.a.com`, `casa.dyn.b.net`, …).
+
+1. Delegate every zone to your server (an `NS` record pointing to PyDDNS, as for `DOMAIN`).
+2. In `.env`, list the zones and set a TSIG key:
+   ```ini
+   DOMAIN=ddns.a.com            # default zone, preselected in the UI
+   DOMAINS=ddns.a.com,dyn.b.net
+   TSIG_KEY_NAME=pyddns-key
+   TSIG_SECRET=<base64, e.g. python -c "import base64,os; print(base64.b64encode(os.urandom(32)).decode())">
+   ```
+3. Start with the multi-domain override, which swaps `davd/docker-ddns` (one zone only) for a BIND image that serves every zone and accepts RFC 2136 updates signed with that key:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.multidomain.yml up -d --build
+   ```
+4. Register the same zones on the **Zones** page (admins). Users then pick the zone when they add a subdomain; `/nic/update` and the API accept any `hostname` in an active zone.
+
+Existing installs keep working without changes: the upgrade migration creates a zone from `DOMAIN` and moves every subdomain into it, and the zone files in `data/bind-data/` are reused by the new BIND image. To add a zone later, add it to `DOMAINS`, restart `ddns`, and add it on the Zones page.
 
 ## 🔌 REST API (optional)
 

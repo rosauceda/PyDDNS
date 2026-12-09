@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Multiple domains.** New `Domain` model and an admin **Zones** page to add,
+  disable or remove zones. Subdomain names are now unique per zone, so
+  `casa.a.com` and `casa.b.net` can coexist. The dashboard shows a zone
+  selector when there is more than one, and `/nic/update`, `/ip/update` and the
+  REST API resolve the full hostname (`GET /api/domains/`, `domain` field on
+  `/api/subdomains/`).
+- **RFC 2136 backend** (`DNS_BACKEND=rfc2136`): PyDDNS sends TSIG-signed
+  dynamic updates straight to BIND, plus `docker/bind` and
+  `docker-compose.multidomain.yml` to run one BIND for every zone.
+- IPv6 addresses are now compared against the `AAAA` record, so repeated
+  updates return `nochg` instead of being pushed again.
+
+### Changed
+
+- Upgrade migration: creates a zone from `DOMAIN` and assigns every existing
+  subdomain to it. `DOMAIN` stays the default zone; nothing else changes for
+  single-domain installs (`DNS_BACKEND` defaults to `dockerddns`).
+
 ## [2.2.1] — 2026-10-29
 
 ### Changed

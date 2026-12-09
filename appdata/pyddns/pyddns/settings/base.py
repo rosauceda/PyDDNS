@@ -153,6 +153,15 @@ DNS_HOST = os.environ.get('DNS_HOST')
 DNS_API_PORT = os.environ.get('DNS_API_PORT')
 DNS_SHARED_SECRET = os.environ.get('DNS_SHARED_SECRET')
 DNS_ALLOW_AGENT = os.environ.get('DNS_ALLOW_AGENT')
+# How IP changes reach the DNS server: 'dockerddns' (davd/docker-ddns REST
+# API, one zone only) or 'rfc2136' (signed dynamic updates straight to BIND,
+# any number of zones). See pyddns/dns_backend.py.
+DNS_BACKEND = os.environ.get('DNS_BACKEND', 'dockerddns').strip().lower() or 'dockerddns'
+DNS_UPDATE_PORT = int(os.environ.get('DNS_UPDATE_PORT') or 53)
+DNS_RECORD_TTL = int(os.environ.get('DNS_RECORD_TTL') or 60)
+DNS_TSIG_KEY_NAME = os.environ.get('DNS_TSIG_KEY_NAME', '')
+DNS_TSIG_SECRET = os.environ.get('DNS_TSIG_SECRET', '')
+DNS_TSIG_ALGORITHM = os.environ.get('DNS_TSIG_ALGORITHM', 'hmac-sha256')
 # Shown in the footer and on the login page; bump together with the git tag.
 PYDDNS_VERSION = '2.2.1'
 

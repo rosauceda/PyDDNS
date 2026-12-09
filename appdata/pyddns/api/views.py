@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -7,10 +6,11 @@ from rest_framework.views import APIView
 
 from common.models import Activity_log
 from common.utils import get_client_ip
-from pyddns.models import SubDomain
+from pyddns.models import Domain, SubDomain
 
 from .serializers import (
     ActivityLogSerializer,
+    DomainSerializer,
     IPUpdateSerializer,
     SubDomainSerializer,
     UserSerializer,
@@ -57,7 +57,7 @@ class SubDomainViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
-        qs = SubDomain.objects.all().order_by('name')
+        qs = SubDomain.objects.select_related('domain').order_by('domain__name', 'name')
         if not self.request.user.is_superuser:
             qs = qs.filter(user=self.request.user)
         return qs
@@ -76,8 +76,8 @@ class SubDomainViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         ip = serializer.validated_data['ip']
 
-        domain = f"{subdomain.name}.{settings.DNS_DOMAIN}"
-        return_code, message = set_ip(request, domain, ip)
+        domain = subdomain.fqdn
+        return_code, message = set_ip(request, domain, ip, subdomain=subdomain)
 
         Activity_log.objects.create(
             action='SYNC',
@@ -91,6 +91,21 @@ class SubDomainViewSet(viewsets.ModelViewSet):
         )
 
         return Response({'code': return_code, 'message': message})
+
+
+class DomainViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/domains/ — zones subdomains can be created in.
+
+    Everyone sees the active ones; admins also see disabled ones.
+    """
+
+    serializer_class = DomainSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.is_superuser:
+            return Domain.objects.all()
+        return Domain.objects.active()
 
 
 class UserViewSet(viewsets.ModelViewSet):

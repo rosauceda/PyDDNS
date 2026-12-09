@@ -754,3 +754,53 @@ msgstr "Entrará solo con su contraseña hasta que lo vuelva a configurar."
 
 msgid "Two-factor authentication reset"
 msgstr "Autenticación en dos pasos restablecida"
+
+# Multi-domain support
+
+msgid "Zones"
+msgstr "Zonas"
+
+msgid "Domain added"
+msgstr "Dominio agregado"
+
+msgid "Domain updated"
+msgstr "Dominio actualizado"
+
+msgid "Domain removed"
+msgstr "Dominio eliminado"
+
+msgid "Domains users can create subdomains in."
+msgstr "Dominios en los que los usuarios pueden crear subdominios."
+
+msgid "DNS backend"
+msgstr "Backend DNS"
+
+msgid "warning"
+msgstr "aviso"
+
+msgid "The docker-ddns backend only updates one zone. Set DNS_BACKEND=rfc2136 to update every domain listed here."
+msgstr "El backend docker-ddns solo actualiza una zona. Usá DNS_BACKEND=rfc2136 para actualizar todos los dominios de esta lista."
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "default"
+msgstr "predeterminado"
+
+msgid "disabled"
+msgstr "deshabilitado"
+
+msgid "Disable"
+msgstr "Deshabilitar"
+
+msgid "Enable"
+msgstr "Habilitar"
+
+msgid "No domains yet"
+msgstr "Todavía no hay dominios"
+
+msgid "Add the first zone above. It must also be configured in your DNS server."
+msgstr "Agregá la primera zona arriba. También tiene que estar configurada en tu servidor DNS."
+
+msgid "Delete domain?"
+msgstr "¿Eliminar dominio?"

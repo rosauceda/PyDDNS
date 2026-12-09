@@ -10,6 +10,7 @@
      x-data="{
        currentIp: '—',
        newSub: '',
+       newDomain: '{{ default_domain.name|default:'' }}',
        confirm: null,
        drawer: null,
        busyId: null,
@@ -36,6 +37,7 @@
          if (!name) return;
          const fd = new FormData();
          fd.append('subdomain', name);
+         if (this.newDomain) fd.append('domain', this.newDomain);
          fd.append('id_user', '{{ id_user }}');
          fd.append('csrfmiddlewaretoken', this.getCookie('csrftoken'));
          try {
@@ -51,14 +53,14 @@
            window.toast && window.toast('{% trans "Network error" %}');
          }
        },
-       async updateIp(name) {
+       async updateIp(fqdn) {
          if (this.currentIp === '—') {
            window.toast && window.toast('{% trans "Detecting IP..." %}');
            return;
          }
-         this.busyId = name;
+         this.busyId = fqdn;
          try {
-           const res = await fetch('{% url 'ip_update' %}' + name + '.{{ domain }}/' + this.currentIp);
+           const res = await fetch('{% url 'ip_update' %}' + fqdn + '/' + this.currentIp);
            const data = await res.json();
            if (data.success) {
              window.toast && window.toast('{% trans "IP updated" %}');
@@ -103,15 +105,21 @@
         <h1 class="page-title">{% trans "Dashboard of" %} {{ username }}</h1>
       {% endif %}
       <p class="page-sub">
-        {% trans "Your dynamic DNS records on" %} <span class="mono">{{ domain }}</span>
+        {% trans "Your dynamic DNS records on" %} <span class="mono">{% for dom in available_domains %}{{ dom.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ domain }}{% endfor %}</span>
       </p>
     </div>
     {% if request.user.is_superuser or own_admin %}
-      <div class="input-row" style="width: 360px; max-width: 100%;">
+      <div class="input-row" style="width: {% if available_domains|length > 1 %}440px{% else %}360px{% endif %}; max-width: 100%;">
         <input class="input mono" placeholder="{% trans 'Subdomain' %}"
                x-model="newSub"
                @keydown.enter.prevent="addSub()">
-        <span class="suffix mono">.{{ domain }}</span>
+        {% if available_domains|length > 1 %}
+          <select class="suffix mono" x-model="newDomain" aria-label="{% trans 'Domain' %}">
+            {% for dom in available_domains %}<option value="{{ dom.name }}">.{{ dom.name }}</option>{% endfor %}
+          </select>
+        {% else %}
+          <span class="suffix mono">.{{ domain }}</span>
+        {% endif %}
         <button class="input-row-btn" @click="addSub()">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -166,34 +174,34 @@
         {% if my_subdomains %}
           <div class="subs">
             {% for d in my_subdomains %}
-              {% with last_known=d.name|last_ip last_when=d.name|last_update %}
+              {% with last_known=d|last_ip last_when=d|last_update %}
               <div class="sub-row">
                 <div class="fqdn">
                   <button class="btn btn-icon btn-ghost" title="{% trans 'Copy' %}"
-                          @click="copy('{{ d.name }}.{{ domain }}')" aria-label="{% trans 'Copy' %}">
+                          @click="copy('{{ d.fqdn }}')" aria-label="{% trans 'Copy' %}">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>
                     </svg>
                   </button>
-                  <span class="name mono"><b>{{ d.name }}</b>.{{ domain }}</span>
+                  <span class="name mono" title="{{ d.fqdn }}"><b>{{ d.name }}</b>.{{ d.domain.name }}</span>
                 </div>
                 <div class="ip-cell mono">{{ last_known }}</div>
                 <div class="updated">
                   {% if last_when != "---" %}{{ last_when|timesince }} {% trans "ago" %}{% else %}—{% endif %}
                 </div>
                 <div class="spark-cell" style="color: var(--accent);">
-                  {{ d.name|sparkline_24h }}
+                  {{ d|sparkline_24h }}
                 </div>
                 <div class="actions">
                   <button class="btn btn-sm btn-primary"
-                          :disabled="busyId === '{{ d.name }}'"
-                          @click="updateIp('{{ d.name }}')">
-                    <template x-if="busyId === '{{ d.name }}'">
+                          :disabled="busyId === '{{ d.fqdn }}'"
+                          @click="updateIp('{{ d.fqdn }}')">
+                    <template x-if="busyId === '{{ d.fqdn }}'">
                       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="animation: spin 1s linear infinite;">
                         <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
                       </svg>
                     </template>
-                    <template x-if="busyId !== '{{ d.name }}'">
+                    <template x-if="busyId !== '{{ d.fqdn }}'">
                       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/>
                       </svg>
@@ -202,7 +210,7 @@
                   </button>
                   {% if request.user.is_superuser or own_admin %}
                     <button class="btn btn-sm btn-danger"
-                            @click="confirm = { id: '{{ d.id }}', name: '{{ d.name }}' }"
+                            @click="confirm = { id: '{{ d.id }}', name: '{{ d.fqdn }}' }"
                             aria-label="{% trans 'Delete' %}" title="{% trans 'Delete' %}">
                       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -298,16 +306,16 @@
             <button class="tab" :aria-selected="quickstartTab === 'ddclient'" @click="quickstartTab = 'ddclient'">ddclient.conf</button>
             <button class="tab" :aria-selected="quickstartTab === 'curl'" @click="quickstartTab = 'curl'">curl</button>
           </div>
-          <div class="code-block" x-show="quickstartTab === 'ddclient'"><button class="btn btn-sm btn-ghost copy" @click="copy(`protocol=dyndns2\nuse=web, web=checkip.dyndns.com, web-skip='IP Address'\nserver={{ domain }}\nssl=yes\nlogin={{ request.user.username }}\npassword='your-password'\n{% if my_subdomains %}{% for d in my_subdomains %}{{ d.name }}.{{ domain }}{% if not forloop.last %},{% endif %}{% endfor %}{% else %}your-host.{{ domain }}{% endif %}`)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><span class="k">protocol</span>=dyndns2
+          <div class="code-block" x-show="quickstartTab === 'ddclient'"><button class="btn btn-sm btn-ghost copy" @click="copy(`protocol=dyndns2\nuse=web, web=checkip.dyndns.com, web-skip='IP Address'\nserver={{ domain }}\nssl=yes\nlogin={{ request.user.username }}\npassword='your-password'\n{% if my_subdomains %}{% for d in my_subdomains %}{{ d.fqdn }}{% if not forloop.last %},{% endif %}{% endfor %}{% else %}your-host.{{ domain }}{% endif %}`)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><span class="k">protocol</span>=dyndns2
 <span class="k">use</span>=web, web=checkip.dyndns.com, web-skip=<span class="s">'IP Address'</span>
 <span class="k">server</span>={{ domain }}
 <span class="k">ssl</span>=yes
 <span class="k">login</span>={{ request.user.username }}
 <span class="k">password</span>=<span class="s">'your-password'</span>
-{% if my_subdomains %}{% for d in my_subdomains %}{{ d.name }}.{{ domain }}{% if not forloop.last %},{% endif %}{% endfor %}{% else %}your-host.{{ domain }}{% endif %}</div>
-          <div class="code-block" x-show="quickstartTab === 'curl'" x-cloak><button class="btn btn-sm btn-ghost copy" @click="copy(`curl -u {{ request.user.username }}:your-password \\\n  &quot;https://{{ domain }}/nic/update?hostname={% if my_subdomains %}{{ my_subdomains.0.name }}{% else %}your-host{% endif %}.{{ domain }}&myip=auto&quot;`)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><span class="c"># {% trans "Force update for one subdomain" %}</span>
+{% if my_subdomains %}{% for d in my_subdomains %}{{ d.fqdn }}{% if not forloop.last %},{% endif %}{% endfor %}{% else %}your-host.{{ domain }}{% endif %}</div>
+          <div class="code-block" x-show="quickstartTab === 'curl'" x-cloak><button class="btn btn-sm btn-ghost copy" @click="copy(`curl -u {{ request.user.username }}:your-password \\\n  &quot;https://{{ domain }}/nic/update?hostname={% if my_subdomains %}{{ my_subdomains.0.fqdn }}{% else %}your-host.{{ domain }}{% endif %}&myip=auto&quot;`)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><span class="c"># {% trans "Force update for one subdomain" %}</span>
 curl -u {{ request.user.username }}:your-password \
-  "https://{{ domain }}/nic/update?hostname={% if my_subdomains %}{{ my_subdomains.0.name }}{% else %}your-host{% endif %}.{{ domain }}&myip=auto"</div>
+  "https://{{ domain }}/nic/update?hostname={% if my_subdomains %}{{ my_subdomains.0.fqdn }}{% else %}your-host.{{ domain }}{% endif %}&myip=auto"</div>
           <p style="font-size: 12px; color: var(--text-dim); margin-top: 8px;">
             {% trans "Replace 'your-password' with the password you use to sign into PyDDNS." %}
           </p>
@@ -355,7 +363,7 @@ curl -u {{ request.user.username }}:your-password \
         <h3>{% trans "Delete subdomain?" %}</h3>
         <p>
           {% trans "This will permanently remove" %}
-          <span class="mono"><b x-text="confirm.name"></b>.{{ domain }}</span>
+          <span class="mono"><b x-text="confirm.name"></b></span>
           {% trans "from BIND. This can't be undone." %}
         </p>
         <div class="modal-actions">

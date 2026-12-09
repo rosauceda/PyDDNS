@@ -1,0 +1,140 @@
+{% extends "_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Zones" %} — PyDDNS{% endblock %}
+
+{% block topbar %}{% include "_topbar.html" %}{% endblock %}
+
+{% block content %}
+<div class="main"
+     x-data="{
+       newZone: '',
+       confirm: null,
+       getCookie(name) {
+         const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+         return v ? v.pop() : '';
+       },
+       async post(url, fields, okMsg) {
+         const fd = new FormData();
+         for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+         fd.append('csrfmiddlewaretoken', this.getCookie('csrftoken'));
+         try {
+           const res = await fetch(url, { method: 'POST', body: fd });
+           const data = await res.json();
+           if (data.success) {
+             window.toast && window.toast(okMsg);
+             setTimeout(() => location.reload(), 600);
+           } else {
+             window.toast && window.toast(data.error || '{% trans "Failed" %}');
+           }
+         } catch (e) {
+           window.toast && window.toast('{% trans "Network error" %}');
+         }
+       },
+       addZone() {
+         const name = this.newZone.trim().toLowerCase();
+         if (!name) return;
+         this.post('{% url 'add_zone' %}', { name }, '{% trans "Domain added" %}');
+       },
+       toggle(id) {
+         this.post('{% url 'toggle_zone' %}', { id_zone: id }, '{% trans "Domain updated" %}');
+       },
+       doDelete() {
+         if (!this.confirm) return;
+         this.post('{% url 'delete_zone' %}', { id_zone: this.confirm.id }, '{% trans "Domain removed" %}');
+         this.confirm = null;
+       }
+     }">
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% trans "Zones" %}</h1>
+      <p class="page-sub">
+        {% trans "Domains users can create subdomains in." %}
+        {% trans "DNS backend" %}: <span class="mono">{{ dns_backend }}</span>
+      </p>
+    </div>
+    <div class="input-row" style="width: 360px; max-width: 100%;">
+      <input class="input mono" placeholder="ddns.example.com"
+             x-model="newZone" @keydown.enter.prevent="addZone()">
+      <button class="input-row-btn" @click="addZone()">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        {% trans "Add" %}
+      </button>
+    </div>
+  </div>
+
+  {% if dns_backend == 'dockerddns' and list_zones|length > 1 %}
+    <div class="card" style="margin-bottom: 16px; padding: 12px var(--pad);">
+      <span class="badge warn"><span class="dot"></span>{% trans "warning" %}</span>
+      {% trans "The docker-ddns backend only updates one zone. Set DNS_BACKEND=rfc2136 to update every domain listed here." %}
+    </div>
+  {% endif %}
+
+  <div class="card">
+    {% if list_zones %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{% trans "Domain" %}</th>
+            <th>{% trans "Subdomains" %}</th>
+            <th>{% trans "Status" %}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for z in list_zones %}
+            <tr>
+              <td class="mono">
+                <b style="color: var(--accent);">{{ z.name }}</b>
+                {% if default_domain and z.id == default_domain.id %}<span class="badge info" style="margin-left: 6px;">{% trans "default" %}</span>{% endif %}
+              </td>
+              <td class="mono">{{ z.n_subdomains }}</td>
+              <td>
+                {% if z.active %}
+                  <span class="badge good"><span class="dot"></span>{% trans "active" %}</span>
+                {% else %}
+                  <span class="badge bad"><span class="dot"></span>{% trans "disabled" %}</span>
+                {% endif %}
+              </td>
+              <td class="col-shrink"><div style="display: flex; gap: 6px; justify-content: flex-end;">
+                <button class="btn btn-sm" @click="toggle('{{ z.id }}')">
+                  {% if z.active %}{% trans "Disable" %}{% else %}{% trans "Enable" %}{% endif %}
+                </button>
+                {% if not z.n_subdomains %}
+                  <button class="btn btn-sm btn-danger" @click="confirm = { id: '{{ z.id }}', name: '{{ z.name }}' }"
+                          aria-label="{% trans 'Delete' %}" title="{% trans 'Delete' %}">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    </svg>
+                  </button>
+                {% endif %}
+              </div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">
+        <div class="em-title">{% trans "No domains yet" %}</div>
+        <div class="em-sub">{% trans "Add the first zone above. It must also be configured in your DNS server." %}</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <template x-if="confirm">
+    <div class="modal-bg" @click="confirm = null">
+      <div class="modal" @click.stop role="dialog">
+        <h3>{% trans "Delete domain?" %}</h3>
+        <p><span class="mono"><b x-text="confirm.name"></b></span></p>
+        <div class="modal-actions">
+          <button class="btn" @click="confirm = null">{% trans "Cancel" %}</button>
+          <button class="btn btn-danger" @click="doDelete()">{% trans "Delete" %}</button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

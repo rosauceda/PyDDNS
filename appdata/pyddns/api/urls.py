@@ -7,6 +7,7 @@ from . import views
 
 router = DefaultRouter()
 router.register(r'subdomains', views.SubDomainViewSet, basename='subdomain')
+router.register(r'domains', views.DomainViewSet, basename='domain')
 router.register(r'users', views.UserViewSet, basename='user')
 router.register(r'activity', views.ActivityLogViewSet, basename='activity')
 

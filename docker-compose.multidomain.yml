@@ -1,0 +1,27 @@
+# Multi-domain mode: replaces the single-zone davd/docker-ddns container with
+# a BIND that serves every zone in DOMAINS and accepts RFC 2136 updates
+# signed with a TSIG key. Use it on top of the main file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.multidomain.yml up -d --build
+#
+# Needs in .env: DOMAINS, TSIG_KEY_NAME, TSIG_SECRET (see .env-demo).
+# Existing records in data/bind-data/<zone>.zone are kept.
+services:
+  ddns:
+    image: pyddns-bind:1.0.0
+    build: ./docker/bind
+    environment:
+      DOMAINS: '${DOMAINS:-${DOMAIN}}'
+      TSIG_KEY_NAME: '${TSIG_KEY_NAME}'
+      TSIG_SECRET: '${TSIG_SECRET}'
+      TSIG_ALGORITHM: '${TSIG_ALGORITHM:-hmac-sha256}'
+      NS_NAME: '${NS_NAME:-localhost.}'
+
+  python:
+    environment:
+      DNS_BACKEND: rfc2136
+      DNS_UPDATE_PORT: 53
+      DNS_RECORD_TTL: '${RECORD_TTL:-60}'
+      DNS_TSIG_KEY_NAME: '${TSIG_KEY_NAME}'
+      DNS_TSIG_SECRET: '${TSIG_SECRET}'
+      DNS_TSIG_ALGORITHM: '${TSIG_ALGORITHM:-hmac-sha256}'

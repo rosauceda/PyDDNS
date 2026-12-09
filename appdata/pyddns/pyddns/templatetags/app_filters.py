@@ -23,9 +23,17 @@ def has_2fa(user):
     return twofactor.has_2fa(user)
 
 
+def _fqdn(subdomain):
+    """Accept a SubDomain or a bare label (legacy: label of DNS_DOMAIN)."""
+    fqdn = getattr(subdomain, 'fqdn', None)
+    if fqdn:
+        return fqdn
+    return '%s.%s' % (subdomain, settings.DNS_DOMAIN)
+
+
 @register.filter(name='last_ip')
 def last_ip(subdomain):
-    domain = '%s.%s' % (subdomain, settings.DNS_DOMAIN)
+    domain = _fqdn(subdomain)
     try:
         last_activity = Activity_log.objects.filter(action="SYNC", code="good", domain=domain).latest('date')
         return last_activity.ip
@@ -35,7 +43,7 @@ def last_ip(subdomain):
 
 @register.filter(name='last_update')
 def last_update(subdomain):
-    domain = '%s.%s' % (subdomain, settings.DNS_DOMAIN)
+    domain = _fqdn(subdomain)
     try:
         last_activity = Activity_log.objects.filter(action="SYNC", code="good", domain=domain).latest('date')
         return last_activity.date
@@ -48,7 +56,7 @@ def sparkline_24h(subdomain):
     """Render a 24-bucket SVG sparkline (one column per hour over the last
     24h). Each column is filled if a successful SYNC happened in that bucket,
     otherwise it shows as a thin grey gap."""
-    domain = '%s.%s' % (subdomain, settings.DNS_DOMAIN)
+    domain = _fqdn(subdomain)
     now = timezone.now()
     start = now - timedelta(hours=24)
     rows = list(

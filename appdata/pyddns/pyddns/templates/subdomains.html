@@ -52,21 +52,25 @@
         <tbody>
           {% for s in list_subdomains %}
             <tr>
-              <td class="mono"><b style="color: var(--accent);">{{ s.name }}</b>.{{ domain }}</td>
+              <td class="mono"><b style="color: var(--accent);">{{ s.name }}</b>.{{ s.domain.name }}</td>
               <td>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <div class="avatar" style="width: 24px; height: 24px; font-size: 10px;">{{ s.user|get_initials }}</div>
                   <span class="mono" style="font-size: 12.5px; color: var(--text-muted);">@{{ s.user.username }}</span>
                 </div>
               </td>
-              <td class="mono" style="color: var(--text-muted);">{{ s.name|last_ip }}</td>
+              <td class="mono" style="color: var(--text-muted);">{{ s|last_ip }}</td>
               <td style="color: var(--text-muted);">
-                {% with last=s.name|last_update %}
+                {% with last=s|last_update %}
                   {% if last != "---" %}{{ last|timesince }} {% trans "ago" %}{% else %}—{% endif %}
                 {% endwith %}
               </td>
               <td class="col-shrink">
-                <span class="badge good"><span class="dot"></span>{% trans "active" %}</span>
+                {% if s.domain.active %}
+                  <span class="badge good"><span class="dot"></span>{% trans "active" %}</span>
+                {% else %}
+                  <span class="badge bad"><span class="dot"></span>{% trans "disabled" %}</span>
+                {% endif %}
               </td>
             </tr>
           {% endfor %}

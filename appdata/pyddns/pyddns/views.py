@@ -19,7 +19,8 @@ from common.models import Activity_log
 from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
-from pyddns.models import SubDomain
+from pyddns import dns_backend
+from pyddns.models import Domain, SubDomain, find_subdomain, normalize_domain
 from django.db.models import Q
 from common import twofactor
 from common.utils import get_client_ip
@@ -59,8 +60,14 @@ def main(request,id_user=None):
     username = user.username
     actividad = Activity_log.objects.filter(user_affected=username, action="SYNC")
 
-    my_subdomains = SubDomain.objects.filter(user=user).order_by('name')
-    domain = settings.DNS_DOMAIN
+    my_subdomains = (
+        SubDomain.objects.filter(user=user)
+        .select_related('domain')
+        .order_by('domain__name', 'name')
+    )
+    default_domain = Domain.get_default()
+    domain = default_domain.name if default_domain else (settings.DNS_DOMAIN or '')
+    available_domains = list(Domain.objects.active())
 
     ip_x_forwarded = None
     if 'HTTP_X_FORWARDED_FOR' in request.META:
@@ -89,6 +96,8 @@ def main(request,id_user=None):
         'admin': admin,
         'see_user': see_user,
         'domain': domain,
+        'default_domain': default_domain,
+        'available_domains': available_domains,
         'id_user': id_user,
         'own_admin': own_admin,
         'view_user': user,
@@ -138,15 +147,14 @@ def users(request, buscar=None):
 
 @user_passes_test(lambda u: u.is_superuser,login_url='/common/permission_denied')
 def domains(request, buscar=None):
-    subdomains=SubDomain.objects.all().order_by('name')
+    subdomains = SubDomain.objects.select_related('domain', 'user').order_by('domain__name', 'name')
 
-    #print buscar
     if buscar:
-        subdomains=subdomains.filter( name__icontains=buscar )
+        subdomains = subdomains.filter(Q(name__icontains=buscar) | Q(domain__name__icontains=buscar))
     else:
         buscar=""
 
-    domain=settings.DNS_DOMAIN
+    domain = ', '.join(Domain.objects.values_list('name', flat=True)) or settings.DNS_DOMAIN
 
     paginator = Paginator(subdomains, 10)
     page = request.GET.get('page')
@@ -174,6 +182,19 @@ def add_user(request,id_user=None):
     return render(request,"add_user.html",{'user':user, 'can_reset_2fa': can_reset_2fa})
 
 SUBDOMAIN_RE = re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$')
+DOMAIN_RE = re.compile(
+    r'^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
+)
+
+
+def _domain_from_request(value):
+    """Active Domain chosen in a form (id or name); default when empty."""
+    if not value:
+        return Domain.get_default()
+    qs = Domain.objects.active()
+    if str(value).isdigit():
+        return qs.filter(id=int(value)).first()
+    return qs.filter(name=normalize_domain(value)).first()
 
 
 @login_required
@@ -197,15 +218,20 @@ def add_subdomain(request):
             myjson['error'] = "invalid user"
             return HttpResponse(json.dumps(myjson))
 
-        try:
-            subdomain = SubDomain.objects.get(name=subdomain)
+        domain_obj = _domain_from_request(request.POST.get('domain'))
+        if domain_obj is None:
+            myjson['error'] = "invalid domain"
+            return HttpResponse(json.dumps(myjson))
+
+        subdomain = subdomain.lower()
+        if SubDomain.objects.filter(name=subdomain, domain=domain_obj).exists():
             myjson['error'] = "exist"
-        except SubDomain.DoesNotExist:
+        else:
             admin = request.user.is_superuser
             user_login = request.user
 
             if admin or user_login == user:
-                SubDomain(user=user, name=subdomain).save()
+                SubDomain(user=user, name=subdomain, domain=domain_obj).save()
                 myjson['success'] = True
             else:
                 myjson['error'] = "Not permission"
@@ -431,18 +457,13 @@ def set_ip_web(request, domain, ip):
     user = request.user
     admin = user.is_superuser
 
-    try:
-        subdomain_obj = SubDomain.objects.get(name=subdomain)
-    except SubDomain.DoesNotExist:
+    subdomain_obj = find_subdomain(domain)
+    if subdomain_obj is None:
         myjson['message'] = 'unknown subdomain'
         return HttpResponse(json.dumps(myjson))
+    domain = subdomain_obj.fqdn
 
-    try:
-        check_valid_subdomain = SubDomain.objects.get(user=user, name=subdomain)
-    except SubDomain.DoesNotExist:
-        check_valid_subdomain = False
-
-    if check_valid_subdomain or admin:
+    if subdomain_obj.user_id == user.id or admin:
 
         agent=""
         ip_x_forwarded=""
@@ -480,29 +501,28 @@ def set_ip_web(request, domain, ip):
 
 
 
-def set_ip(request, domain, ip):
-    resolver = dns.resolver.Resolver()
-    resolver.nameservers = [socket.gethostbyname(settings.DNS_HOST)]
-    try:
-        ip_dig = resolver.resolve(domain, "A")[0]
-    except Exception:
-        ip_dig = None
+def set_ip(request, domain, ip, subdomain=None):
+    """Push ``ip`` for the hostname ``domain`` (an FQDN) to the DNS server.
 
-    if str(ip_dig) != str(ip):
-        subdomain = domain.split(".")[0]
-        r = requests.get(
-            'http://%s:%s/update' % (settings.DNS_HOST, settings.DNS_API_PORT),
-            params={
-                'secret': settings.DNS_SHARED_SECRET,
-                'domain': subdomain,
-                'addr': ip,
-            },
-            timeout=10,
-        )
-        if r.json()['Success']:
-            return "good", "The update was successful and the hostname is now updated"
-        return "dnserr", "The APP not sinc bind"
-    return "nochg", "It already exists"
+    Returns a dyndns2 code and a message. The zone comes from the matching
+    SubDomain; when there is none the first label is taken as the subdomain
+    and the rest as the zone.
+    """
+    if subdomain is None:
+        subdomain = find_subdomain(domain)
+    if subdomain is not None:
+        if not subdomain.domain.active:
+            return "nohost", "The domain of this hostname is disabled"
+        label, zone = subdomain.name, subdomain.domain.name
+        domain = subdomain.fqdn
+    else:
+        label, _, zone = normalize_domain(domain).partition('.')
+
+    if dns_backend.current_address(domain, ip) == str(ip):
+        return "nochg", "It already exists"
+
+    ok, message = dns_backend.push_update(label, zone, ip)
+    return ("good" if ok else "dnserr"), message
 
 
 
@@ -566,15 +586,10 @@ def updateip(request):
                             user = authenticate(username=username, password=passwd)
                             if user is not None and user.is_active:
 
-                                user_subdomains = SubDomain.objects.filter(user=user)
-                                valid_domain = False
+                                sub = find_subdomain(domain, user=user)
 
-                                for sub in user_subdomains:
-                                    if domain == "%s.%s" % (sub.name, settings.DNS_DOMAIN):
-                                        valid_domain = True
-
-                                if valid_domain:
-                                    return_code, message = set_ip(request, domain, ip)
+                                if sub is not None:
+                                    return_code, message = set_ip(request, domain, ip, subdomain=sub)
                                 else:
                                     return_code = "nohost"
                                     message = "The hostname specified does not exist in this user account"
@@ -610,3 +625,72 @@ def updateip(request):
         Activity_log(action='SYNC', agent=agent , ip=ip, code=return_code, xforward=ip_x_forwarded, user_affected=username, domain=domain, result="%s"%(message)).save()
 
     return HttpResponse(return_code)
+
+
+# ── Domain (zone) management ──────────────────────────────────────────────
+
+@user_passes_test(lambda u: u.is_superuser, login_url='/common/permission_denied')
+def zones(request):
+    list_zones = Domain.objects.annotate(n_subdomains=Count('subdomains')).order_by('name')
+    default_domain = Domain.get_default()
+    return render(request, "zones.html", {
+        'list_zones': list_zones,
+        'default_domain': default_domain,
+        'dns_backend': settings.DNS_BACKEND,
+    })
+
+
+@user_passes_test(lambda u: u.is_superuser, login_url='/common/permission_denied')
+@require_POST
+def add_zone(request):
+    myjson = {'error': '', 'success': False}
+    name = normalize_domain(request.POST.get('name', ''))
+    if not DOMAIN_RE.match(name):
+        myjson['error'] = 'invalid domain'
+        return HttpResponse(json.dumps(myjson))
+    if Domain.objects.filter(name=name).exists():
+        myjson['error'] = 'exist'
+        return HttpResponse(json.dumps(myjson))
+    Domain.objects.create(name=name)
+    Activity_log(action='ADD ZONE', xforward=get_client_ip(request), user_affected=request.user,
+                 result="Add domain --> name: %s" % name).save()
+    myjson['success'] = True
+    return HttpResponse(json.dumps(myjson))
+
+
+@user_passes_test(lambda u: u.is_superuser, login_url='/common/permission_denied')
+@require_POST
+def toggle_zone(request):
+    myjson = {'error': '', 'success': False}
+    try:
+        zone = Domain.objects.get(id=request.POST.get('id_zone', ''))
+    except (Domain.DoesNotExist, ValueError):
+        myjson['error'] = 'unknown domain'
+        return HttpResponse(json.dumps(myjson), status=404)
+    zone.active = not zone.active
+    zone.save(update_fields=['active'])
+    Activity_log(action='TOGGLE ZONE', xforward=get_client_ip(request), user_affected=request.user,
+                 result="Domain %s active=%s" % (zone.name, zone.active)).save()
+    myjson['success'] = True
+    myjson['active'] = zone.active
+    return HttpResponse(json.dumps(myjson))
+
+
+@user_passes_test(lambda u: u.is_superuser, login_url='/common/permission_denied')
+@require_POST
+def delete_zone(request):
+    myjson = {'error': '', 'success': False}
+    try:
+        zone = Domain.objects.get(id=request.POST.get('id_zone', ''))
+    except (Domain.DoesNotExist, ValueError):
+        myjson['error'] = 'unknown domain'
+        return HttpResponse(json.dumps(myjson), status=404)
+    if zone.subdomains.exists():
+        myjson['error'] = 'domain has subdomains'
+        return HttpResponse(json.dumps(myjson), status=409)
+    name = zone.name
+    zone.delete()
+    Activity_log(action='DELETE ZONE', xforward=get_client_ip(request), user_affected=request.user,
+                 result="Delete domain --> name: %s" % name).save()
+    myjson['success'] = True
+    return HttpResponse(json.dumps(myjson))

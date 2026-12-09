@@ -304,6 +304,11 @@ input, select, textarea { font-family: inherit; color: inherit; }
   background: oklch(from var(--surface-2) calc(l - 0.01) c h);
   white-space: nowrap;
 }
+select.suffix {
+  border: 0; border-left: 1px solid var(--line-soft); border-radius: 0;
+  font-family: inherit; cursor: pointer; appearance: auto;
+}
+select.suffix:focus { outline: none; color: var(--text); }
 .input-row .input-row-btn {
   border: 0; border-left: 0;
   background: var(--accent);
@@ -355,7 +360,7 @@ input, select, textarea { font-family: inherit; color: inherit; }
 }
 .sub-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) 140px 90px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 2.2fr) 130px 90px minmax(90px, 0.7fr) auto;
   gap: 14px;
   align-items: center;
   padding: 14px var(--pad);
